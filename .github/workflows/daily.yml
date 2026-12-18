@@ -1,0 +1,52 @@
+# Runs the Blogger Agent every day at 10:00 AM IST (04:30 UTC).
+# The structure is ready - just add your GitHub secrets and enable it
+# in the Actions tab (see README.md for the list of secrets).
+name: Daily Blog Post
+
+on:
+  schedule:
+    - cron: "30 4 * * *"   # 10:00 AM IST daily
+  workflow_dispatch:        # manual "Run workflow" button
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Build .env from repository secrets (never put keys in the code)
+      - name: Create .env from secrets
+        run: |
+          cat > .env <<EOF
+          GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL=${{ secrets.GROQ_MODEL }}
+          PIXABAY_API_KEY=${{ secrets.PIXABAY_API_KEY }}
+          BLOG_ID=${{ secrets.BLOG_ID }}
+          NICHE=${{ secrets.NICHE }}
+          GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}
+          GOOGLE_CX=${{ secrets.GOOGLE_CX }}
+          EOF
+
+      # Save the two OAuth files from secrets (create them locally first
+      # by running "python main.py --dry-run" once, then copy the contents)
+      - name: Create client_secret.json and token.json
+        run: |
+          echo '${{ secrets.CLIENT_SECRET_JSON }}' > client_secret.json
+          echo '${{ secrets.TOKEN_JSON }}' > token.json
+
+      - name: Generate and publish post
+        run: python main.py
+
+      # NOTE for later: used_topics.json resets every run on GitHub because
+      # the runner is fresh each time. To keep history, commit it back:
+      #   - run: git config user.name "github-actions[bot]" && git add used_topics.json && git commit -m "Update used topics" && git push
+      # (needs "permissions: contents: write")

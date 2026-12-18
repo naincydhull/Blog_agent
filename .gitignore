@@ -1,0 +1,19 @@
+# Secrets - never commit these
+.env
+client_secret.json
+token.json
+
+# Python
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+
+# Generated posts (keep the folder, ignore the files)
+output/*.html
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
