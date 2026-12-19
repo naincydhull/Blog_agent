@@ -53,35 +53,34 @@ GOOGLE_NEWS_RSS_INDIA_HI = "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi"
 
 # Fallback searches when nothing trending matches our niche.
 # Max 2 searches are done per run (see MAX_RSS_SEARCHES).
-FALLBACK_SEARCH_QUERIES = ["AI tools", "technology news", "student career tips"]
+FALLBACK_SEARCH_QUERIES = ["AI tools", "digital marketing", "education students"]
 MAX_RSS_SEARCHES = 2
 
 # ------------------------------------------------------------------
 # EDIT ME: keywords used to filter trending titles for our niche
 # A trending title is kept only if it contains one of these words
 # (case-insensitive, whole word). Add or remove words any time.
+# NICHE: AI, digital marketing, social media, education
 # ------------------------------------------------------------------
 NICHE_KEYWORDS = [
     # --- AI + AI tools ---
     "ai", "artificial intelligence", "chatgpt", "chat gpt", "gemini",
-    "copilot", "openai", "claude", "deepseek", "gemini", "llm",
-    "machine learning", "generative ai", "ai tool", "ai tools", "bot",
-    # --- technology news + gadgets + apps ---
-    "technology", "tech", "gadget", "gadgets", "smartphone", "phone",
-    "mobile", "android", "ios", "iphone", "app", "apps", "browser",
-    "windows", "software", "hardware", "startup", "internet", "laptop",
-    "computer", "chip", "robot", "cyber", "data", "viral app",
-    # --- coding ---
-    "coding", "code", "programming", "python", "developer", "github",
-    "hackathon",
-    # --- jobs / internships / career ---
-    "job", "jobs", "hiring", "internship", "internships", "career",
-    "resume", "interview", "placement", "salary", "recruitment",
-    "freelance",
-    # --- exams / education / free tools ---
-    "exam", "exams", "education", "student", "students", "college",
-    "school", "university", "scholarship", "course", "courses",
-    "upskill", "free tool", "free tools",
+    "copilot", "openai", "claude", "deepseek", "llm", "machine learning",
+    "generative ai", "ai tool", "ai tools", "chatbot", "prompt",
+    # --- Digital marketing ---
+    "digital marketing", "marketing", "seo", "sem", "content marketing",
+    "email marketing", "affiliate marketing", "branding", "advertising",
+    "ads", "google ads", "facebook ads", "instagram ads", "campaign",
+    "analytics", "copywriting", "funnel", "conversion",
+    # --- Social media ---
+    "social media", "instagram", "facebook", "youtube", "linkedin",
+    "whatsapp", "reels", "shorts", "influencer", "viral", "meme",
+    "followers", "creator", "content creator", "engagement", "algorithm",
+    # --- Education / career ---
+    "education", "student", "students", "college", "school", "university",
+    "exam", "exams", "course", "courses", "learning", "scholarship",
+    "career", "internship", "internships", "job", "jobs", "resume",
+    "interview", "placement", "skill", "skills", "upskill", "free course",
 ]
 
 # If the same topic appears again we skip it when similarity is above this
