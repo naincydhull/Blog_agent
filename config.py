@@ -37,6 +37,11 @@ NICHE = os.getenv(
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "").strip()
 GOOGLE_CX = os.getenv("GOOGLE_CX", "").strip()
 
+# Google OAuth login (from .env - no client_secret.json needed if these 3 are set)
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REFRESH_TOKEN = os.getenv("GOOGLE_REFRESH_TOKEN", "").strip()
+
 # ------------------------------------------------------------------
 # Trending topic sources (no API key needed)
 # ------------------------------------------------------------------
@@ -75,13 +80,22 @@ NICHE_KEYWORDS = [
     "freelance",
     # --- exams / education / free tools ---
     "exam", "exams", "education", "student", "students", "college",
-    "school", "study", "university", "scholarship", "course", "courses",
-    "upskill", "free tool", "free tools", "learning",
+    "school", "university", "scholarship", "course", "courses",
+    "upskill", "free tool", "free tools",
 ]
 
 # If the same topic appears again we skip it when similarity is above this
 # (0.0 = never match, 1.0 = only exact matches count as same).
 TOPIC_SIMILARITY_LIMIT = 0.75
+
+# Portfolio link - har doosre blog me add hota hai (1st YES, 2nd NO, ...)
+PORTFOLIO_URL = "https://naincydhull-portfolio.vercel.app/"
+
+# Counter file - batata hai ki abhi tak kitne blogs live/schedule huye hain
+POST_COUNT_FILE = BASE_DIR / "post_count.txt"
+
+# Timezone for scheduling (IST = India Standard Time, UTC+5:30)
+IST_OFFSET = "+05:30"
 
 
 def require(*names):

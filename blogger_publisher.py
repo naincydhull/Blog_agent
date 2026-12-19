@@ -35,6 +35,33 @@ def _save_token(creds):
 
 def _get_credentials():
     """Load saved login, refresh it, or open the browser on first run."""
+
+    # ---- Path 1 (preferred): login with the 3 Google keys from .env ----
+    # GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + GOOGLE_REFRESH_TOKEN
+    # No client_secret.json needed when these are filled.
+    if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET and config.GOOGLE_REFRESH_TOKEN:
+        creds = Credentials(
+            token=None,                      # access token abhi nahi hai
+            refresh_token=config.GOOGLE_REFRESH_TOKEN,
+            client_id=config.GOOGLE_CLIENT_ID,
+            client_secret=config.GOOGLE_CLIENT_SECRET,
+            token_uri="https://oauth2.googleapis.com/token",
+            scopes=SCOPES,
+        )
+        try:
+            creds.refresh(Request())         # refresh token se naya access token
+            logger.info("Google login OK (using .env GOOGLE_REFRESH_TOKEN)")
+            _save_token(creds)
+            return creds
+        except Exception as exc:
+            raise RuntimeError(
+                "Google login failed with .env keys: "
+                f"{exc}\nCheck GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / "
+                "GOOGLE_REFRESH_TOKEN in .env (refresh token expire ho "
+                "sakta hai - naya banao)."
+            ) from exc
+
+    # ---- Path 2 (fallback): client_secret.json + browser login ----
     creds = None
 
     # 1. Try the saved token from a previous run
@@ -75,8 +102,13 @@ def _get_credentials():
     return creds
 
 
-def publish(title, html, labels, draft=False):
-    """Insert the post into Blogger. Returns the API response (has 'url')."""
+def publish(title, html, labels, draft=False, schedule_at=None):
+    """Insert the post into Blogger. Returns the API response (has 'url').
+
+    schedule_at (datetime, IST) -> post SCHEDULED hota hai us time par.
+    draft=True  -> post draft ban jata hai.
+    warna       -> post turant live.
+    """
     if not config.BLOG_ID:
         raise RuntimeError("BLOG_ID is empty. Copy your blog id into .env")
 
@@ -89,6 +121,28 @@ def publish(title, html, labels, draft=False):
         "labels": labels,
     }
 
+    # ---- Scheduled post: draft insert + publish with future date ----
+    if schedule_at is not None:
+        # 1. Draft ke roop me insert (taaki abhi live na ho)
+        logger.info("Creating draft for scheduling...")
+        draft_post = (
+            service.posts()
+            .insert(blogId=config.BLOG_ID, body=post, isDraft=True)
+            .execute()
+        )
+        post_id = draft_post.get("id")
+        # 2. publishDate ke saath publish -> Blogger us time par khud post karega
+        publish_date = schedule_at.strftime(f"%Y-%m-%dT%H:%M:%S{config.IST_OFFSET}")
+        logger.info("Scheduling post id=%s for %s", post_id, publish_date)
+        result = (
+            service.posts()
+            .publish(blogId=config.BLOG_ID, postId=post_id, publishDate=publish_date)
+            .execute()
+        )
+        logger.info("Post scheduled, status=%s", result.get("status"))
+        return result
+
+    # ---- Immediate publish (live ya draft) ----
     logger.info("Publishing to Blogger (draft=%s)...", draft)
     # isDraft=true saves it as a draft instead of going live
     result = service.posts().insert(
