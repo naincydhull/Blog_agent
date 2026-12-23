@@ -9,6 +9,7 @@ image_fetcher.py - Grabs a landscape photo from Pixabay for the post.
 
 import logging
 import random
+import re
 import time
 
 import requests
@@ -18,6 +19,32 @@ import config
 logger = logging.getLogger(__name__)
 
 PIXABAY_URL = "https://pixabay.com/api/"
+
+
+def _working_cdn_url(preview_url):
+    """Pixabay ki /get/ links hotlink block karti hain (HTTP 429).
+
+    Isliye previewURL (cdn.pixabay.com) se size badal kar full image
+    ka CDN URL banate hain - ye website me embed karne ke liye safe hai.
+    """
+    if not preview_url:
+        return None
+    # _150 -> _1280 (full), phir _640 (medium), phir wahi _150 (chhoti)
+    for size in ("_1280", "_640", "_150"):
+        candidate = re.sub(r"_\d+\.(jpg|jpeg|png)$", size + r".\1",
+                           preview_url, flags=re.IGNORECASE)
+        try:
+            resp = requests.get(candidate, timeout=15, stream=True)
+            ok = (
+                resp.status_code == 200
+                and "image" in (resp.headers.get("content-type") or "")
+            )
+            resp.close()
+            if ok:
+                return candidate
+        except requests.RequestException:
+            continue
+    return preview_url  # last resort
 
 
 def fetch_image(keyword, retries=3):
@@ -44,15 +71,22 @@ def fetch_image(keyword, retries=3):
                 logger.info("No Pixabay image for keyword '%s'", keyword)
                 return None
 
-            pick = random.choice(hits)
-            image = {
-                "url": pick.get("largeImageURL") or pick.get("webformatURL"),
-                "page_url": pick.get("pageURL", ""),
-                "user": pick.get("user", ""),
-                "alt": keyword,
-            }
-            logger.info("Pixabay image found for '%s' by %s", keyword, image["user"])
-            return image
+            # Pehle ek working CDN URL dhoondho (random hit se)
+            random.shuffle(hits)
+            for hit in hits:
+                cdn = _working_cdn_url(hit.get("previewURL"))
+                if cdn:
+                    image = {
+                        "url": cdn,
+                        "page_url": hit.get("pageURL", ""),
+                        "user": hit.get("user", ""),
+                        "alt": keyword,
+                    }
+                    logger.info("Pixabay image OK for '%s' by %s", keyword, image["user"])
+                    return image
+
+            logger.info("No usable Pixabay image for keyword '%s'", keyword)
+            return None
 
         except (requests.RequestException, ValueError) as exc:
             logger.warning("Pixabay attempt %d/%d failed: %s", attempt, retries, exc)
